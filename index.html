@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Форма финансового прогноза</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #5f5ce6, #7b3fc8);
+      color: #222;
+    }
+
+    .form {
+      max-width: 520px;
+      margin: auto;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 18px;
+      margin-bottom: 22px;
+    }
+
+    .block {
+      background: #f5f5f8;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      color: #5b62c8;
+      font-size: 16px;
+      margin: 0 0 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      height: 32px;
+      padding: 6px 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr 1fr 28px;
+      gap: 7px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .period-row {
+      display: grid;
+      grid-template-columns: 1fr 22px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .days {
+      text-align: right;
+      color: #5b62c8;
+      font-weight: bold;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      height: 34px;
+    }
+
+    .add {
+      background: #20c474;
+      color: #fff;
+      padding: 0 14px;
+      margin-top: 8px;
+    }
+
+    .remove {
+      background: #ff5b76;
+      color: #fff;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-size: 18px;
+      line-height: 20px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .cancel {
+      background: #e5e5ec;
+      color: #222;
+    }
+
+    .submit {
+      background: linear-gradient(90deg, #6576f2, #7b3fc8);
+      color: white;
+    }
+
+    pre {
+      background: #f2f2f2;
+      padding: 12px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      font-size: 12px;
+      display: none;
+    }
+
+    @media (max-width: 480px) {
+      .row {
+        grid-template-columns: 1fr;
+      }
+
+      .remove {
+        width: 100%;
+        border-radius: 5px;
+      }
+
+      .actions {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="form">
+    <h1>📊 Форма финансового прогноза</h1>
+
+    <div class="block">
+      <h2>💰 Текущие показатели</h2>
+
+      <div class="field">
+        <label>Текущий остаток:</label>
+        <input type="number" id="currentBalance" placeholder="Введите сумму" />
+      </div>
+
+      <div class="field">
+        <label>Минимальный безопасный остаток:</label>
+        <input type="number" id="safeBalance" value="0" />
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>📥 Поступления</h2>
+      <div id="inflows"></div>
+      <button class="add" onclick="addInflow()">+ Добавить поступление</button>
+    </div>
+
+    <div class="block">
+      <h2>📤 Расходы</h2>
+      <div id="outflows"></div>
+      <button class="add" onclick="addOutflow()">+ Добавить расход</button>
+    </div>
+
+    <div class="block">
+      <h2>🗓️ Период прогноза</h2>
+
+      <label>Период прогноза:</label>
+      <div class="days" id="daysText">Дней: 0</div>
+
+      <div class="period-row">
+        <input type="date" id="dateFrom" />
+        <span>по</span>
+        <input type="date" id="dateTo" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="cancel" onclick="clearForm()">↩ Отменить</button>
+      <button class="submit" onclick="sendData()">🧾 Рассчитать прогноз</button>
+    </div>
+
+    <pre id="result"></pre>
+  </div>
+
+  <script>
+    const expenseCategories = [
+      "зарплата",
+      "аренда",
+      "налоги",
+      "закуп",
+      "логистика",
+      "кредит / лизинг",
+      "маркетинг",
+      "коммунальные",
+      "прочее"
+    ];
+
+    function todayISO() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function nextMonthISO() {
+      const d = new Date();
+      d.setMonth(d.getMonth() + 1);
+      return d.toISOString().split("T")[0];
+    }
+
+    function updateDays() {
+      const from = document.getElementById("dateFrom").value;
+      const to = document.getElementById("dateTo").value;
+
+      if (!from || !to) {
+        document.getElementById("daysText").innerText = "Дней: 0";
+        return;
+      }
+
+      const start = new Date(from);
+      const end = new Date(to);
+
+      if (end < start) {
+        document.getElementById("daysText").innerText = "Ошибка в датах";
+        return;
+      }
+
+      const days = Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+      document.getElementById("daysText").innerText = "Дней: " + days;
+    }
+
+    function addInflow(name = "", amount = "", date = "") {
+      const row = document.createElement("div");
+      row.className = "row";
+
+      row.innerHTML = `
+        <input type="text" class="inflow-name" placeholder="Наименование поступления" value="${name}">
+        <input type="number" class="inflow-amount" placeholder="Сумма" value="${amount}">
+        <input type="date" class="inflow-date" value="${date}">
+        <button class="remove" onclick="this.parentElement.remove()">−</button>
+      `;
+
+      document.getElementById("inflows").appendChild(row);
+    }
+
+    function addOutflow(category = "зарплата", amount = "", date = "") {
+      const row = document.createElement("div");
+      row.className = "row";
+
+      row.innerHTML = `
+        <select class="outflow-category">
+          ${expenseCategories.map(c =>
+            `<option value="${c}" ${c === category ? "selected" : ""}>${c}</option>`
+          ).join("")}
+        </select>
+        <input type="number" class="outflow-amount" placeholder="Сумма" value="${amount}">
+        <input type="date" class="outflow-date" value="${date}">
+        <button class="remove" onclick="this.parentElement.remove()">−</button>
+      `;
+
+      document.getElementById("outflows").appendChild(row);
+    }
+
+    function collectData() {
+      const inflows = [];
+      const outflows = [];
+
+      document.querySelectorAll("#inflows .row").forEach(row => {
+        const name = row.querySelector(".inflow-name").value;
+        const amount = Number(row.querySelector(".inflow-amount").value);
+        const date = row.querySelector(".inflow-date").value;
+
+        if (name || amount || date) {
+          inflows.push({ name, amount, date });
+        }
+      });
+
+      document.querySelectorAll("#outflows .row").forEach(row => {
+        const category = row.querySelector(".outflow-category").value;
+        const amount = Number(row.querySelector(".outflow-amount").value);
+        const date = row.querySelector(".outflow-date").value;
+
+        if (amount || date) {
+          outflows.push({ category, amount, date });
+        }
+      });
+
+      const from = document.getElementById("dateFrom").value;
+      const to = document.getElementById("dateTo").value;
+
+      let days = 0;
+      if (from && to) {
+        days = Math.floor((new Date(to) - new Date(from)) / (1000 * 60 * 60 * 24)) + 1;
+      }
+
+      return {
+        current_balance: Number(document.getElementById("currentBalance").value),
+        safe_balance: Number(document.getElementById("safeBalance").value),
+        period: {
+          from,
+          to,
+          days
+        },
+        inflows,
+        outflows
+      };
+    }
+
+    function sendData() {
+  const data = collectData();
+
+  const result = document.getElementById("result");
+  result.style.display = "block";
+  result.textContent = "⏳ Отправляем данные на расчет...";
+
+  if (window.Telegram && window.Telegram.WebApp) {
+    Telegram.WebApp.sendData(JSON.stringify(data));
+    Telegram.WebApp.close();
+  } else {
+    result.textContent = "✅ Данные готовы. В Telegram они будут отправлены боту для расчета.";
+    console.log(data);
+  }
+}
+
+    function clearForm() {
+      document.getElementById("currentBalance").value = "";
+      document.getElementById("safeBalance").value = "0";
+      document.getElementById("inflows").innerHTML = "";
+      document.getElementById("outflows").innerHTML = "";
+      document.getElementById("dateFrom").value = todayISO();
+      document.getElementById("dateTo").value = nextMonthISO();
+      document.getElementById("result").style.display = "none";
+
+      addInflow();
+      addInflow();
+
+      addOutflow("зарплата");
+      addOutflow("аренда");
+      addOutflow("закуп");
+      addOutflow("прочее");
+
+      updateDays();
+    }
+
+    document.getElementById("dateFrom").addEventListener("change", updateDays);
+    document.getElementById("dateTo").addEventListener("change", updateDays);
+
+    document.getElementById("dateFrom").value = todayISO();
+    document.getElementById("dateTo").value = nextMonthISO();
+
+    addInflow();
+    addInflow();
+
+    addOutflow("зарплата");
+    addOutflow("аренда");
+    addOutflow("закуп");
+    addOutflow("прочее");
+
+    updateDays();
+  </script>
+</body>
+</html>
