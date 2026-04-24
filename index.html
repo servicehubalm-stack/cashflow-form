@@ -328,15 +328,11 @@
     function sendData() {
   const data = collectData();
 
-  const result = document.getElementById("result");
-  result.style.display = "block";
-  result.textContent = "⏳ Отправляем данные на расчет...";
-
   if (window.Telegram && window.Telegram.WebApp) {
     Telegram.WebApp.sendData(JSON.stringify(data));
     Telegram.WebApp.close();
   } else {
-    result.textContent = "✅ Данные готовы. В Telegram они будут отправлены боту для расчета.";
+    alert("Форма открыта не в Telegram. Данные в бот не отправлены.");
     console.log(data);
   }
 }
